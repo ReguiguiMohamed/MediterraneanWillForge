@@ -398,7 +398,7 @@ class OpenAQIngestor(BronzeIngestor):
 
         for col in ("pm2_5", "pm10", "nitrogen_dioxide", "ozone"):
             if col not in pivot.columns:
-                pivot[col] = None
+                pivot[col] = float("nan")
 
         date_str = target_date.isoformat()
         pivot["date"] = date_str
@@ -457,7 +457,7 @@ class OpenAQIngestor(BronzeIngestor):
 
         for col in ("pm2_5", "pm10", "nitrogen_dioxide", "ozone"):
             if col not in pivot.columns:
-                pivot[col] = None
+                pivot[col] = float("nan")
 
         pivot["partition_date"] = pivot["date"]
         pivot["ingestion_ts"] = pd.Timestamp.now(tz=timezone.utc).isoformat()
