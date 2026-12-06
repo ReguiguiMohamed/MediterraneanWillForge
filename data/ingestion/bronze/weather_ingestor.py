@@ -44,7 +44,7 @@ _AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 # response and a slower query behind it. A flat 30s read timeout was enough for
 # eleven cities of a 146-day backfill and not for the twelfth, which lost Beirut
 # for the whole range. Give a range the time its size asks for.
-_BASE_TIMEOUT = 30  # seconds for a single day
+_BASE_TIMEOUT = 30
 _MAX_TIMEOUT = 240
 
 
@@ -109,15 +109,11 @@ class WeatherIngestor(BronzeIngestor):
             date_from + timedelta(days=offset)
             for offset in range((date_to - date_from).days + 1)
         ]
-        missing = (
-            wanted
-            if rebuild
-            else [
-                d
-                for d in wanted
-                if d.isoformat() not in self._existing_partition_dates()
-            ]
-        )
+        if rebuild:
+            missing = wanted
+        else:
+            present = self._existing_partition_dates()
+            missing = [d for d in wanted if d.isoformat() not in present]
 
         if not missing:
             logger.info(
