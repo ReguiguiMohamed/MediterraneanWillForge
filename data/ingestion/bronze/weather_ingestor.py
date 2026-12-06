@@ -96,16 +96,12 @@ class WeatherIngestor(BronzeIngestor):
         return f"s3://{self.storage.bronze_bucket}/openmeteo_weather/weather"
 
     def fetch(self, target_date: date) -> pd.DataFrame:
-        return self._fetch_range(target_date, target_date)
-
-    def run(self, target_date: date | None = None) -> None:
-        """One date through the range path, so it gets the all-cities guard.
-
-        The base run writes whatever came back, and a day written short of a
-        city is skipped from then on, so the missing city never returns.
-        """
-        day = target_date or date.today() - timedelta(days=1)
-        self.run_range(day, day)
+        # The base run writes whatever this returns, so a short day is refused
+        # here as it is in run_range.
+        df = self._fetch_range(target_date, target_date)
+        if not df.empty:
+            self._require_every_city(df)
+        return df
 
     # ── Range ingest ──────────────────────────────────────────────────────────
 
@@ -158,18 +154,7 @@ class WeatherIngestor(BronzeIngestor):
             )
             return
 
-        # All twelve cities or none. A partial write still marks every partition
-        # in the range present, so the missing city is skipped from then on and
-        # the gap becomes permanent. Failing here costs a re-run, which is the
-        # cheaper of the two: the range is 24 free API calls.
-        fetched = set(df["station_id"])
-        expected = {city[0] for city in MEDITERRANEAN_CITIES}
-        if fetched != expected:
-            raise IncompleteRange(
-                f"[{self.source_name}] Range ingest incomplete — "
-                f"{len(fetched)} of {len(expected)} cities returned data, "
-                f"missing {sorted(expected - fetched)}. Nothing written; re-run."
-            )
+        self._require_every_city(df)
 
         if rebuild:
             self._replace(df, min(missing), max(missing))
@@ -183,6 +168,22 @@ class WeatherIngestor(BronzeIngestor):
             f"complete — {len(df)} rows across "
             f"{df['partition_date'].nunique()} date(s) in {elapsed:.1f}s"
         )
+
+    def _require_every_city(self, df: pd.DataFrame) -> None:
+        """All twelve cities or none.
+
+        A partial write still marks every partition in it present, so the
+        missing city is skipped from then on and the gap becomes permanent.
+        Failing costs a re-run, the cheaper of the two: 24 free API calls.
+        """
+        fetched = set(df["station_id"])
+        expected = {city[0] for city in MEDITERRANEAN_CITIES}
+        if fetched != expected:
+            raise IncompleteRange(
+                f"[{self.source_name}] Range ingest incomplete — "
+                f"{len(fetched)} of {len(expected)} cities returned data, "
+                f"missing {sorted(expected - fetched)}. Nothing written; re-run."
+            )
 
     def _replace(self, df: pd.DataFrame, start: date, end: date) -> None:
         """Overwrite exactly the requested date range, leaving the rest alone.
