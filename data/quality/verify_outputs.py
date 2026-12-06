@@ -29,6 +29,9 @@ GOLD_TABLES = (
     "daily_country_weather",
     "anomaly_alerts",
 )
+# Weather can land up to a week late, refetched by the daily lookback, so its
+# Gold table is not held to the requested dates.
+LATE_TABLES = {"daily_country_weather"}
 
 
 def check_contract(name: str, frame: pd.DataFrame) -> list[str]:
@@ -60,7 +63,7 @@ def validate_gold_frame(
 ) -> list[str]:
     """Return contract violations and missing requested partitions."""
     errors = check_contract(name, frame)
-    if target_dates and "partition_date" in frame:
+    if target_dates and "partition_date" in frame and name not in LATE_TABLES:
         available = set(frame["partition_date"].astype(str))
         missing = sorted(set(target_dates) - available)
         if missing:

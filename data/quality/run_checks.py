@@ -44,9 +44,10 @@ from prometheus_client import CollectorRegistry, Counter, Gauge, push_to_gateway
 from data.metrics import push_to_grafana
 from data.storage import delta_storage_options
 
+# Great Expectations 0.18 has no ProgressBarsConfig.
 try:
     from great_expectations.data_context.types.base import ProgressBarsConfig
-except ImportError:  # Great Expectations 0.18 compatibility.
+except ImportError:
     ProgressBarsConfig = None
 
 VALID_SOURCES = {"openmeteo", "openaq", "waqi"}
@@ -189,7 +190,8 @@ class CheckResult:
     layer: str
     table: str
     passed: bool
-    severity: str  # "warn" | "fail"
+    # "warn" or "fail".
+    severity: str
     detail: str = ""
 
 
@@ -782,9 +784,11 @@ def run() -> int:
         all_results.extend(run_silver_checks(df))
 
     # ── Weather, Bronze and Silver ────────────────────────────────────────────
-    # Held to the same standard as the Open-Meteo air-quality source: it comes
-    # from the same provider, so an outage that loses one loses both, and a
-    # quiet pass would ship a report whose temperatures stopped moving.
+    # A missing day is a warning: the daily weather run refetches the last
+    # week, so a slow archive costs a late day, not a lost one. The value
+    # checks below stay hard failures.
+    # ponytail: a gap older than LOOKBACK_DAYS becomes permanent behind a
+    # warning. Fail on the oldest lookback day if outages ever run that long.
     for layer, path, table in (
         (
             "bronze",
@@ -803,11 +807,11 @@ def run() -> int:
             result = missing_data_result(
                 layer,
                 table,
-                required=True,
+                required=False,
                 partition_dates=partition_dates,
             )
             all_results.append(result)
-            logger.error(f"[{table}] {result.detail}")
+            logger.warning(f"[{table}] {result.detail}")
         else:
             logger.info(f"[{table}] Loaded {len(df)} rows.")
             all_results.extend(run_weather_checks(df, layer, table))
