@@ -89,6 +89,7 @@ jobs:
           cp docs/pipeline_report.html _site/index.html
           cp docs/reporting_readiness.csv _site/reporting_readiness.csv
           cp docs/*.png _site/assets/
+          cp -r docs/open-data _site/data
           [ -f docs/ai_brief.json ] && cp docs/ai_brief.json _site/ai_brief.json
           touch _site/.nojekyll
 

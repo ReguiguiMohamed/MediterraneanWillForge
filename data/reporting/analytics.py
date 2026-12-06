@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -22,6 +24,9 @@ from data.storage import read_delta
 EXCLUDED_COUNTRIES = {"CL", "GB", "NL"}
 ANOMALY_MODEL_SOURCES = {"openmeteo", "openaq"}
 DEFAULT_PUBLIC_DATE_WINDOW = 45
+# WAQI's API terms forbid redistributing its data as an archive, so its rows
+# feed the report charts and stay out of the open-data download.
+UNPUBLISHABLE_SOURCES = {"waqi"}
 
 
 def filter_report_countries(df: pd.DataFrame) -> pd.DataFrame:
@@ -208,3 +213,61 @@ def write_readiness_diagnostics(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     diagnostics.to_csv(output_path, index=False)
     return diagnostics
+
+
+def write_open_data(tables: dict[str, pd.DataFrame], out_dir: str | Path) -> dict:
+    """Write each table as CSV plus a Frictionless datapackage.json describing them."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    resources = []
+    for name, df in tables.items():
+        if "source" in df.columns:
+            df = df[~df["source"].isin(UNPUBLISHABLE_SOURCES)]
+        # anomaly_alerts carries a stray pandas index as __index_level_0__.
+        df = df.loc[:, ~df.columns.str.startswith("__")]
+        df = df.sort_values("partition_date", kind="stable")
+        dates = df["partition_date"].astype(str)
+        df.to_csv(out_dir / f"{name}.csv", index=False)
+        resources.append(
+            {
+                "name": name,
+                "path": f"{name}.csv",
+                "format": "csv",
+                "mediatype": "text/csv",
+                "rows": len(df),
+                "first_date": dates.min() if len(df) else None,
+                "last_date": dates.max() if len(df) else None,
+            }
+        )
+
+    package = {
+        "name": "mediterranean-air-quality-and-weather",
+        "title": "Mediterranean air quality and weather, daily",
+        "homepage": "https://github.com/ReguiguiMohamed/MediterraneanWillForge",
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "licenses": [
+            {
+                "name": "CC-BY-4.0",
+                "path": "https://creativecommons.org/licenses/by/4.0/",
+                "title": "Creative Commons Attribution 4.0",
+            }
+        ],
+        "sources": [
+            {
+                "title": "Weather and air quality data by Open-Meteo.com (CC BY 4.0), "
+                "from Copernicus CAMS and ERA5",
+                "path": "https://open-meteo.com/",
+            },
+            {
+                "title": "OpenAQ and each station's original data provider, "
+                "whose own terms also apply to OpenAQ rows",
+                "path": "https://openaq.org/",
+            },
+        ],
+        "resources": resources,
+    }
+    (out_dir / "datapackage.json").write_text(
+        json.dumps(package, indent=2) + "\n", encoding="utf-8"
+    )
+    return package
