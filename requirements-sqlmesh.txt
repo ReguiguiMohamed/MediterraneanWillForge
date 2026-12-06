@@ -1,3 +1,7 @@
 # SQLMesh pins its own sqlglot, so it stays out of the runtime and dev
 # environments.
 sqlmesh==0.236.2
+# SQLMesh leaves DuckDB unpinned, and its plan fails on DuckDB 2.0 with
+# "connection has an unfinished result from execute()". 1.5.6 matches the
+# runtime environment.
+duckdb==1.5.6

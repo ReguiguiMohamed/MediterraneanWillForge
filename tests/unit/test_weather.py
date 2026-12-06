@@ -250,6 +250,25 @@ def test_a_partial_range_is_refused_rather_than_written():
         ingestor.run_range(date(2026, 8, 22), date(2026, 8, 23))
 
 
+def test_a_range_reads_the_delta_log_once():
+    """Every log read is a Class B transaction against the B2 daily cap."""
+    from datetime import date
+
+    from data.ingestion.bronze import weather_ingestor as wi
+
+    ingestor = wi.WeatherIngestor.__new__(wi.WeatherIngestor)
+    reads = []
+    ingestor._existing_partition_dates = lambda: reads.append(1) or {
+        "2026-08-21",
+        "2026-08-22",
+        "2026-08-23",
+    }
+
+    ingestor.run_range(date(2026, 8, 21), date(2026, 8, 23))
+
+    assert len(reads) == 1
+
+
 def test_rebuild_replaces_a_range_a_plain_run_would_skip():
     """The repair path: present partitions are refetched, not skipped."""
     from datetime import date
