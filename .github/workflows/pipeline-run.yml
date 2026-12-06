@@ -264,8 +264,8 @@ jobs:
         run: |
           python - <<'EOF'
           import os
-          from datetime import date, timedelta
-          from data.ingestion.bronze.weather_ingestor import run, run_range
+          from datetime import date
+          from data.ingestion.bronze.weather_ingestor import run, run_daily, run_range
 
           def env(name):
               return os.environ.get(name, "").strip()
@@ -282,13 +282,7 @@ jobs:
               print(f"=== weather: {td} ===")
               run(date.fromisoformat(td))
           else:
-              # A day the archive was down stays missing unless something goes
-              # back for it, as 2026-12-01 did. A week of lookback costs the
-              # same Delta log read and 24 API calls as yesterday alone. A day
-              # short of a city fails the step instead of being written, so
-              # the next run fetches it whole.
-              yesterday = date.today() - timedelta(days=1)
-              run_range(yesterday - timedelta(days=6), yesterday)
+              run_daily()
           EOF
 
       - name: Silver — Transform (Bronze → Silver)

@@ -250,6 +250,26 @@ def test_a_partial_range_is_refused_rather_than_written():
         ingestor.run_range(date(2026, 8, 22), date(2026, 8, 23))
 
 
+def test_a_short_daily_range_waits_for_the_next_run(monkeypatch):
+    """One city timing out must not fail the pipeline, and must not be written."""
+    from datetime import date, timedelta
+
+    from data.ingestion.bronze import weather_ingestor as wi
+
+    calls = []
+
+    def short_range(start, end):
+        calls.append((start, end))
+        raise wi.IncompleteRange("11 of 12 cities")
+
+    monkeypatch.setattr(wi, "run_range", short_range)
+
+    wi.run_daily()
+
+    yesterday = date.today() - timedelta(days=1)
+    assert calls == [(yesterday - timedelta(days=wi.LOOKBACK_DAYS - 1), yesterday)]
+
+
 def test_a_range_reads_the_delta_log_once():
     """Every log read is a Class B transaction against the B2 daily cap."""
     from datetime import date

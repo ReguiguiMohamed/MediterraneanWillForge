@@ -110,6 +110,29 @@ def test_weather_contract_rejects_an_impossible_day():
     ]
 
 
+def test_weather_may_land_after_the_requested_date():
+    """The daily lookback refetches a late weather day, so it is not an error."""
+    frame = pd.DataFrame(
+        {
+            "partition_date": ["2026-06-04"],
+            "country_code": ["TN"],
+            "stations": [1],
+            "temp_max_c": [28.0],
+            "temp_mean_c": [20.0],
+            "temp_min_c": [12.0],
+            "condition": ["clear"],
+            "wind_level": ["breezy"],
+            "dust_level": ["none"],
+            "heat_alert": ["none"],
+            "heat_streak_days": [0],
+            "cold_alert": ["none"],
+            "cold_streak_days": [0],
+        }
+    )
+
+    assert validate_gold_frame("daily_country_weather", frame, ["2026-06-05"]) == []
+
+
 def test_wildfire_contract_rejects_invalid_domains():
     frame = pd.DataFrame(
         {

@@ -48,6 +48,15 @@ _BASE_TIMEOUT = 30
 _MAX_TIMEOUT = 240
 
 
+# The daily run refetches any of the last week's days still missing, so a day
+# the archive was down arrives late instead of never.
+LOOKBACK_DAYS = 7
+
+
+class IncompleteRange(RuntimeError):
+    """A range fetch came back short of a city, so nothing was written."""
+
+
 def _timeout(start: date, end: date) -> int:
     """Read timeout scaled to the number of days requested."""
     return min(_BASE_TIMEOUT + (end - start).days, _MAX_TIMEOUT)
@@ -147,7 +156,7 @@ class WeatherIngestor(BronzeIngestor):
         fetched = set(df["station_id"])
         expected = {city[0] for city in MEDITERRANEAN_CITIES}
         if fetched != expected:
-            raise RuntimeError(
+            raise IncompleteRange(
                 f"[{self.source_name}] Range ingest incomplete — "
                 f"{len(fetched)} of {len(expected)} cities returned data, "
                 f"missing {sorted(expected - fetched)}. Nothing written; re-run."
@@ -324,6 +333,20 @@ def _ingestor() -> WeatherIngestor:
 def run(target_date: date | None = None) -> None:
     """Single date; used by the daily cron and by tests."""
     _ingestor().run(target_date)
+
+
+def run_daily() -> None:
+    """Yesterday, plus any day of the lookback week still missing.
+
+    A city timing out leaves the range unwritten rather than failing the
+    pipeline: the air-quality sources still reach Gold, and the next run
+    fetches the whole range again.
+    """
+    yesterday = date.today() - timedelta(days=1)
+    try:
+        run_range(yesterday - timedelta(days=LOOKBACK_DAYS - 1), yesterday)
+    except IncompleteRange as exc:
+        logger.warning(f"{exc} The next daily run fetches it again.")
 
 
 def run_range(date_from: date, date_to: date, rebuild: bool = False) -> None:
