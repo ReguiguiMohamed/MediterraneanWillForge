@@ -254,6 +254,33 @@ pipeline runs as usual and the report omits the generated sections.
 
 Raw output: [`ai_brief.json`](https://reguiguimohamed.github.io/MediterraneanWillForge/ai_brief.json).
 
+## Open data
+
+The four Gold tables are published as CSV after every report build, full
+history, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+They are the same rows the report charts, with the same country filters.
+
+| File | One row per |
+| --- | --- |
+| [`daily_country_summary.csv`](https://reguiguimohamed.github.io/MediterraneanWillForge/data/daily_country_summary.csv) | country, source and day: pollutant means and WHO exceedance shares |
+| [`daily_country_weather.csv`](https://reguiguimohamed.github.io/MediterraneanWillForge/data/daily_country_weather.csv) | country and day: temperatures, conditions, heat and cold alerts |
+| [`wildfire_risk_index.csv`](https://reguiguimohamed.github.io/MediterraneanWillForge/data/wildfire_risk_index.csv) | station and day: risk score and level |
+| [`anomaly_alerts.csv`](https://reguiguimohamed.github.io/MediterraneanWillForge/data/anomaly_alerts.csv) | station and day: Isolation Forest score and flag |
+
+[`datapackage.json`](https://reguiguimohamed.github.io/MediterraneanWillForge/data/datapackage.json)
+follows the [Frictionless Data Package](https://datapackage.org/) format and
+gives each file's row count and date range, so a consumer can check freshness
+before downloading. Column names, types and ranges are in the ODCS contracts
+in [`data/contracts/`](data/contracts/).
+
+WAQI rows are left out. Its API terms forbid redistributing the data as an
+archive, so it feeds the charts only.
+
+Credit the upstream sources when you use the data: weather and air quality
+data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), from Copernicus
+CAMS and ERA5, and [OpenAQ](https://openaq.org/) with each station's original
+provider, whose own terms also apply to OpenAQ rows.
+
 ## Local setup
 
 Python 3.11, Docker with Compose, and Make.
@@ -340,4 +367,5 @@ Release history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE). Built by [ReguiguiMohamed](https://github.com/ReguiguiMohamed).
+Code under [MIT](LICENSE). Published data under CC BY 4.0, see
+[Open data](#open-data). Built by [ReguiguiMohamed](https://github.com/ReguiguiMohamed).

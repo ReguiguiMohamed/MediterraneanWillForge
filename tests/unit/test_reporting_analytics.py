@@ -8,6 +8,7 @@ from data.reporting.analytics import (
     latest_reporting_dates,
     mark_coverage_readiness,
     reporting_dates,
+    write_open_data,
 )
 
 
@@ -156,3 +157,36 @@ def test_waqi_name_collisions_are_dropped_but_other_sources_are_not():
 
     # VOLOS-1 is 200 km from Athens but a genuine OpenAQ station, so it stays.
     assert kept == {"VOLOS-1", "Aristotelous"}
+
+
+def test_open_data_leaves_out_waqi_rows(tmp_path):
+    """WAQI's terms forbid redistribution, so no WAQI row reaches the download."""
+    summary = pd.DataFrame(
+        {
+            "partition_date": ["2026-12-02", "2026-12-01", "2026-12-01"],
+            "country_code": ["TN", "TN", "TN"],
+            "source": ["openaq", "openmeteo", "waqi"],
+            "__index_level_0__": [0, 1, 2],
+        }
+    )
+    weather = pd.DataFrame({"partition_date": ["2026-12-01"], "country_code": ["TN"]})
+
+    package = write_open_data(
+        {"daily_country_summary": summary, "daily_country_weather": weather}, tmp_path
+    )
+
+    written = pd.read_csv(tmp_path / "daily_country_summary.csv")
+    assert "waqi" not in set(written["source"])
+    assert "__index_level_0__" not in written.columns
+    assert list(written["partition_date"]) == ["2026-12-01", "2026-12-02"]
+    assert package["resources"][0] == {
+        "name": "daily_country_summary",
+        "path": "daily_country_summary.csv",
+        "format": "csv",
+        "mediatype": "text/csv",
+        "rows": 2,
+        "first_date": "2026-12-01",
+        "last_date": "2026-12-02",
+    }
+    assert package["resources"][1]["rows"] == 1
+    assert (tmp_path / "datapackage.json").exists()
