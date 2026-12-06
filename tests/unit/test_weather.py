@@ -250,6 +250,23 @@ def test_a_partial_range_is_refused_rather_than_written():
         ingestor.run_range(date(2026, 8, 22), date(2026, 8, 23))
 
 
+def test_a_single_day_short_of_a_city_is_not_written():
+    from datetime import date
+
+    from data.ingestion.bronze import weather_ingestor as wi
+
+    ingestor = wi.WeatherIngestor.__new__(wi.WeatherIngestor)
+    ingestor._existing_partition_dates = lambda: set()
+    ingestor._partition_exists = lambda d: False
+    ingestor._fetch_range = lambda start, end: pd.DataFrame(
+        {"station_id": ["tunis_tn"], "partition_date": ["2026-08-22"]}
+    )
+    ingestor._write = lambda df: pytest.fail("a partial day must not be written")
+
+    with pytest.raises(wi.IncompleteRange):
+        ingestor.run(date(2026, 8, 22))
+
+
 def test_a_short_daily_range_waits_for_the_next_run(monkeypatch):
     """One city timing out must not fail the pipeline, and must not be written."""
     from datetime import date, timedelta

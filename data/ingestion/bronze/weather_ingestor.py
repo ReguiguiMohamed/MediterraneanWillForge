@@ -98,6 +98,15 @@ class WeatherIngestor(BronzeIngestor):
     def fetch(self, target_date: date) -> pd.DataFrame:
         return self._fetch_range(target_date, target_date)
 
+    def run(self, target_date: date | None = None) -> None:
+        """One date through the range path, so it gets the all-cities guard.
+
+        The base run writes whatever came back, and a day written short of a
+        city is skipped from then on, so the missing city never returns.
+        """
+        day = target_date or date.today() - timedelta(days=1)
+        self.run_range(day, day)
+
     # ── Range ingest ──────────────────────────────────────────────────────────
 
     def run_range(self, date_from: date, date_to: date, rebuild: bool = False) -> None:
