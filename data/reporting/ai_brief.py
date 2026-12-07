@@ -53,7 +53,7 @@ from data.reporting.analytics import (
     filter_report_countries,
 )
 from data.reporting.season import focus_for, rank_countries, season_of
-from data.storage import read_delta
+from data.storage import read_delta, table_uri
 
 # A ladder per job, tried in order, first model that answers wins. Free-tier
 # quota is counted per model, so a 429 means step down the ladder, not wait.
@@ -622,10 +622,10 @@ def run(output_path: str | Path = "docs/ai_brief.json") -> None:
     # that into a failed report build rather than a report without a brief.
     try:
         summary = filter_report_countries(
-            read_delta(f"s3://{gold}/daily_country_summary")
+            read_delta(table_uri(f"{gold}/daily_country_summary"))
         )
         anomalies = filter_anomaly_model_sources(
-            filter_report_countries(read_delta(f"s3://{gold}/anomaly_alerts"))
+            filter_report_countries(read_delta(table_uri(f"{gold}/anomaly_alerts")))
         )
     except Exception as exc:
         logger.warning(f"Gold unreadable — skipping the AI brief entirely: {exc}")
@@ -644,7 +644,7 @@ def run(output_path: str | Path = "docs/ai_brief.json") -> None:
     # latest one to say whether the weather turned gradually or all at once.
     try:
         weather_history = filter_report_countries(
-            read_delta(f"s3://{gold}/daily_country_weather")
+            read_delta(table_uri(f"{gold}/daily_country_weather"))
         )
         weather = weather_history[weather_history["partition_date"] == latest_date]
     except Exception as exc:

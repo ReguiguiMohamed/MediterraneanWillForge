@@ -35,6 +35,7 @@ from loguru import logger
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from data.geo import near_known_city
+from data.storage import table_uri
 
 from .base import BronzeIngestor, StorageConfig
 
@@ -86,7 +87,7 @@ class WAQIIngestor(BronzeIngestor):
 
     @property
     def table_path(self) -> str:
-        return f"s3://{self.storage.bronze_bucket}/waqi/air_quality"
+        return table_uri(f"{self.storage.bronze_bucket}/waqi/air_quality")
 
     def _token(self) -> str:
         return os.environ.get("WAQI_API_KEY", "").strip()

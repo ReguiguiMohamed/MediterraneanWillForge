@@ -52,7 +52,7 @@ from sklearn.ensemble import IsolationForest
 
 from data.ingestion.gold.window import merge_refreshed, read_silver_window
 from data.metrics import push_to_grafana
-from data.storage import delta_storage_options
+from data.storage import delta_storage_options, table_uri
 
 # ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -90,7 +90,7 @@ def run(silver_df: pd.DataFrame | None = None) -> None:
 
     # ── Load Silver ────────────────────────────────────────────────────────────
     if silver_df is None:
-        silver_path = f"s3://{silver_bucket}/air_quality"
+        silver_path = table_uri(f"{silver_bucket}/air_quality")
         try:
             silver_df = read_silver_window(silver_path, storage_opts)
         except Exception as exc:
@@ -173,7 +173,7 @@ def run(silver_df: pd.DataFrame | None = None) -> None:
     )
 
     # ── Write Gold anomaly_alerts ──────────────────────────────────────────────
-    anomaly_path = f"s3://{gold_bucket}/anomaly_alerts"
+    anomaly_path = table_uri(f"{gold_bucket}/anomaly_alerts")
     # The model is refit on the window each run, so scores inside the refresh
     # period move with the current distribution while older verdicts stand.
     result = merge_refreshed(anomaly_path, result, storage_opts)

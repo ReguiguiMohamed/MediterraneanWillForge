@@ -58,6 +58,7 @@ from data.ingestion.silver.transformer import (
     _unprocessed_partitions,
 )
 from data.metrics import push_to_grafana
+from data.storage import table_uri
 
 SOURCE = "openmeteo_weather"
 
@@ -228,8 +229,8 @@ def run(rebuild: bool = False) -> None:
     ingestor's own rebuild.
     """
     cfg = SilverConfig.from_env()
-    bronze_path = f"s3://{cfg.bronze_bucket}/openmeteo_weather/weather"
-    silver_path = f"s3://{cfg.silver_bucket}/weather"
+    bronze_path = table_uri(f"{cfg.bronze_bucket}/openmeteo_weather/weather")
+    silver_path = table_uri(f"{cfg.silver_bucket}/weather")
 
     reg = CollectorRegistry()
     rows_gauge = Gauge(

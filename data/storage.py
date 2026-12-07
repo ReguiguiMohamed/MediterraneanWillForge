@@ -8,13 +8,26 @@ import pandas as pd
 from deltalake import DeltaTable
 
 
+def table_uri(location: str) -> str:
+    """Where a Delta table lives, given "bucket/table".
+
+    With LAKE_ROOT set the lake is a local directory, one folder per bucket,
+    which the pipeline restores from cache and backs up to B2 as a snapshot.
+    Without it the table is read straight from object storage.
+    """
+    root = os.environ.get("LAKE_ROOT", "").strip()
+    return f"{root.rstrip('/')}/{location}" if root else f"s3://{location}"
+
+
 def delta_storage_options(
     endpoint: str | None = None,
     access_key: str | None = None,
     secret_key: str | None = None,
     region: str | None = None,
 ) -> dict[str, str]:
-    """Return delta-rs S3-compatible storage options."""
+    """Return delta-rs S3-compatible storage options, or none for a local lake."""
+    if os.environ.get("LAKE_ROOT", "").strip():
+        return {}
     endpoint = endpoint or os.environ["MINIO_ENDPOINT"]
     access_key = access_key or os.environ["MINIO_ACCESS_KEY"]
     secret_key = secret_key or os.environ["MINIO_SECRET_KEY"]

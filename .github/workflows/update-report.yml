@@ -1,7 +1,7 @@
 name: Report — Build and Publish
 
-# Executes the report notebook against the live Gold layer and publishes the
-# result straight to GitHub Pages.
+# Executes the report notebook against the Gold layer of the pipeline's local
+# lake, restored from the CI cache, and publishes the result to GitHub Pages.
 #
 # The generated artifacts (HTML, executed notebook, PNGs, CSV) are deliberately
 # NOT committed back to main.  Doing that added ~1.7 MB of binary churn per day
@@ -36,7 +36,9 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
       MINIO_ENDPOINT: https://s3.eu-central-003.backblazeb2.com
+      MINIO_BUCKET_BRONZE: med-ops-mohamed-bronze
       MINIO_BUCKET_GOLD: med-ops-mohamed-gold
+      LAKE_ROOT: /home/runner/lake
       AWS_REGION: eu-central-003
       MINIO_ACCESS_KEY: ${{ secrets.B2_KEY_ID }}
       MINIO_SECRET_KEY: ${{ secrets.B2_APP_KEY }}
@@ -58,6 +60,16 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements-report.txt
+
+      - name: Restore the lake from cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/lake
+          key: lake-report-${{ github.run_id }}
+          restore-keys: lake-
+
+      - name: Lake — fetch the newest snapshot if the cache is behind
+        run: python -m data.snapshot pull
 
       # Best-effort: no GEMINI_API_KEY (or an API failure) leaves the report
       # without the AI section rather than failing the run.

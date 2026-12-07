@@ -42,7 +42,7 @@ from loguru import logger
 from prometheus_client import CollectorRegistry, Counter, Gauge, push_to_gateway
 
 from data.metrics import push_to_grafana
-from data.storage import delta_storage_options
+from data.storage import delta_storage_options, table_uri
 
 # Great Expectations 0.18 has no ProgressBarsConfig.
 try:
@@ -741,7 +741,7 @@ def run() -> int:
 
     # ── Bronze sources ────────────────────────────────────────────────────────
     for source in sorted(VALID_SOURCES):
-        path = f"s3://{bronze_bucket}/{source}/air_quality"
+        path = table_uri(f"{bronze_bucket}/{source}/air_quality")
         df = load_recent_partition(
             path,
             storage_opts,
@@ -763,7 +763,7 @@ def run() -> int:
             all_results.extend(run_bronze_checks(df, source))
 
     # ── Silver ────────────────────────────────────────────────────────────────
-    path = f"s3://{silver_bucket}/air_quality"
+    path = table_uri(f"{silver_bucket}/air_quality")
     df = load_recent_partition(
         path,
         storage_opts,
@@ -792,10 +792,10 @@ def run() -> int:
     for layer, path, table in (
         (
             "bronze",
-            f"s3://{bronze_bucket}/{WEATHER_SOURCE}/weather",
+            table_uri(f"{bronze_bucket}/{WEATHER_SOURCE}/weather"),
             f"bronze/{WEATHER_SOURCE}/weather",
         ),
-        ("silver", f"s3://{silver_bucket}/weather", "silver/weather"),
+        ("silver", table_uri(f"{silver_bucket}/weather"), "silver/weather"),
     ):
         df = load_recent_partition(
             path,

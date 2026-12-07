@@ -52,7 +52,7 @@ from prometheus_client import CollectorRegistry, Counter, Gauge, push_to_gateway
 
 from data.ingestion.silver.pm25_patch import patch_missing_pm25
 from data.metrics import push_to_grafana
-from data.storage import delta_storage_options
+from data.storage import delta_storage_options, table_uri
 
 # ── WHO 2021 24-hour guideline thresholds (µg/m³) ─────────────────────────────
 WHO = {
@@ -367,12 +367,12 @@ def run() -> None:
     cfg = SilverConfig.from_env()
     reg, rows_gauge, fresh_gauge, dur_gauge, _ = _build_metrics()
 
-    silver_path = f"s3://{cfg.silver_bucket}/air_quality"
+    silver_path = table_uri(f"{cfg.silver_bucket}/air_quality")
 
     sources = [
-        ("openmeteo", f"s3://{cfg.bronze_bucket}/openmeteo/air_quality"),
-        ("openaq", f"s3://{cfg.bronze_bucket}/openaq/air_quality"),
-        ("waqi", f"s3://{cfg.bronze_bucket}/waqi/air_quality"),
+        ("openmeteo", table_uri(f"{cfg.bronze_bucket}/openmeteo/air_quality")),
+        ("openaq", table_uri(f"{cfg.bronze_bucket}/openaq/air_quality")),
+        ("waqi", table_uri(f"{cfg.bronze_bucket}/waqi/air_quality")),
     ]
 
     logger.info("Silver transformation starting.")

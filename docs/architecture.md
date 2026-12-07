@@ -48,7 +48,9 @@ flowchart TD
     GD & GW & GA & GX & AI --> RP
 ```
 
-Backblaze B2 is the hosted object store. MinIO provides the same S3-compatible
+The hosted pipeline works on a local Delta lake under `LAKE_ROOT`, carried
+between runs by the GitHub Actions cache and backed up to Backblaze B2 as one
+snapshot per run (`data/snapshot.py`, ADR-002). MinIO provides an S3-compatible
 boundary for local development and CI.
 
 ## Pipeline
@@ -95,7 +97,7 @@ rebuilds in full, which a backfill needs. The logic is in
 
 Every retained Delta writer attempts `create_checkpoint()` after writing.
 Checkpoint failures are logged as non-fatal, but normal successful writes keep
-later B2 table opens from replaying the full transaction log.
+later table opens from replaying the full transaction log.
 
 ## Silver Contract
 
@@ -150,6 +152,6 @@ under `grafana/`.
 | `ci-data.yml` | Ruff, Black, unit coverage, SQLMesh unit tests, Compose validation, image builds, MinIO integration, Gold contracts, SQLMesh plan and audits. |
 | `ci-infra.yml` | Prometheus rules/config and Alertmanager validation. |
 | `cd-deploy.yml` | Builds and publishes commit-SHA, branch, and latest GHCR images. |
-| `pipeline-run.yml` | Runs the real B2 pipeline and verifies requested outputs. |
+| `pipeline-run.yml` | Runs the hosted pipeline on the cached lake, verifies requested outputs and backs the lake up to B2. |
 | `update-report.yml` | Writes the AI brief, executes the notebook, and publishes the report to GitHub Pages after each successful pipeline run. |
 | `verify-secrets.yml` | Manual, read-only B2 and Grafana credential probes. |

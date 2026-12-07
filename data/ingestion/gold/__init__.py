@@ -8,6 +8,7 @@ from loguru import logger
 
 from data.ingestion.gold import anomaly, marts
 from data.ingestion.gold.window import read_silver_window
+from data.storage import table_uri
 
 __all__ = ["anomaly", "marts", "run_all"]
 
@@ -22,7 +23,9 @@ def run_all() -> None:
     spends against the B2 daily cap, and reading only the recent window
     stops the remaining half growing.  See data/ingestion/gold/window.py.
     """
-    silver_path = f"s3://{os.environ.get('MINIO_BUCKET_SILVER', 'silver')}/air_quality"
+    silver_path = table_uri(
+        f"{os.environ.get('MINIO_BUCKET_SILVER', 'silver')}/air_quality"
+    )
     try:
         silver_df = read_silver_window(silver_path)
     except Exception as exc:

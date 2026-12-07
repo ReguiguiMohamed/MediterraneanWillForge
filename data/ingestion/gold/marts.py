@@ -43,7 +43,7 @@ from prometheus_client import CollectorRegistry, Gauge, push_to_gateway
 
 from data.ingestion.gold.window import merge_refreshed, read_silver_window
 from data.metrics import push_to_grafana
-from data.storage import delta_storage_options
+from data.storage import delta_storage_options, table_uri
 
 # ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -333,7 +333,7 @@ def _read_silver_weather(
     contracts still fail the pipeline if the table stays missing.
     """
     try:
-        return read_silver_window(f"s3://{silver_bucket}/weather", storage_opts)
+        return read_silver_window(table_uri(f"{silver_bucket}/weather"), storage_opts)
     except TableNotFoundError as exc:
         logger.warning(f"Silver weather not readable — weather mart skipped: {exc}")
         return pd.DataFrame()
@@ -374,7 +374,7 @@ def run(
     t_start = time.monotonic()
 
     if silver_df is None:
-        silver_path = f"s3://{silver_bucket}/air_quality"
+        silver_path = table_uri(f"{silver_bucket}/air_quality")
         try:
             silver_df = read_silver_window(silver_path, storage_opts)
         except Exception as exc:
@@ -388,7 +388,7 @@ def run(
     )
 
     # ── daily_country_summary ─────────────────────────────────────────────────
-    _summary_path = f"s3://{gold_bucket}/daily_country_summary"
+    _summary_path = table_uri(f"{gold_bucket}/daily_country_summary")
     summary = merge_refreshed(
         _summary_path, build_daily_country_summary(silver_df), storage_opts
     )
@@ -409,7 +409,7 @@ def run(
     logger.info(f"Gold daily_country_summary: {len(summary)} rows written.")
 
     # ── wildfire_risk_index ───────────────────────────────────────────────────
-    _risk_path = f"s3://{gold_bucket}/wildfire_risk_index"
+    _risk_path = table_uri(f"{gold_bucket}/wildfire_risk_index")
     risk = merge_refreshed(
         _risk_path, build_wildfire_risk_index(silver_df), storage_opts
     )
@@ -435,7 +435,7 @@ def run(
     if weather_df.empty:
         logger.warning("Silver weather is empty — daily_country_weather not rebuilt.")
     else:
-        _weather_path = f"s3://{gold_bucket}/daily_country_weather"
+        _weather_path = table_uri(f"{gold_bucket}/daily_country_weather")
         country_weather = merge_refreshed(
             _weather_path, build_daily_country_weather(weather_df), storage_opts
         )

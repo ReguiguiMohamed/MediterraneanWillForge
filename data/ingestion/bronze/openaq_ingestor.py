@@ -33,6 +33,8 @@ import requests
 from loguru import logger
 from tenacity import retry, stop_after_attempt, wait_exponential
 
+from data.storage import table_uri
+
 from .base import BronzeIngestor, StorageConfig
 
 TARGET_COUNTRIES: list[str] = [
@@ -90,7 +92,7 @@ class OpenAQIngestor(BronzeIngestor):
 
     @property
     def table_path(self) -> str:
-        return f"s3://{self.storage.bronze_bucket}/openaq/air_quality"
+        return table_uri(f"{self.storage.bronze_bucket}/openaq/air_quality")
 
     def _headers(self) -> dict[str, str]:
         headers: dict[str, str] = {"Accept": "application/json"}
