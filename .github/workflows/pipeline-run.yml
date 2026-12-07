@@ -44,11 +44,6 @@ on:
         type: boolean
         required: false
         default: false
-      lake_bootstrap:
-        description: "One-off: build the first lake snapshot from the legacy B2 Delta tables. Refused once a snapshot exists."
-        type: boolean
-        required: false
-        default: false
 
 # Two runs restoring the same lake would each upload their own copy, and the
 # later snapshot would drop the other run's writes.
@@ -195,13 +190,14 @@ jobs:
           restore-keys: lake-
 
       # One listing call. A download only when the cache is missing or older
-      # than the newest snapshot.
+      # than the newest snapshot. While B2 holds no snapshot at all, this
+      # builds the first one from the legacy tables instead.
       - name: Lake — fetch the newest snapshot if the cache is behind
         id: lake
         env:
           MINIO_ACCESS_KEY: ${{ secrets.B2_KEY_ID }}
           MINIO_SECRET_KEY: ${{ secrets.B2_APP_KEY }}
-        run: python -m data.snapshot ${{ inputs.lake_bootstrap && 'bootstrap' || 'pull' }}
+        run: python -m data.snapshot pull
 
       - name: Compute target dates
         run: |

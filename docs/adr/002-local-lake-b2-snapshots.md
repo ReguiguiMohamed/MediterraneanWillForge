@@ -54,9 +54,10 @@ Each pipeline run:
 A file in the lake names the snapshot it matches, which is how step 2 knows a
 cache is current. The report workflow restores the same cache and runs step 2.
 
-The first snapshot came from the legacy tables with
-`python -m data.snapshot bootstrap`, which downloads only each table's latest
-checkpoint, the commits after it and the data files that version references.
+While B2 holds no snapshot, `pull` builds the first one from the legacy tables
+instead (`python -m data.snapshot bootstrap`). It downloads only each table's
+latest checkpoint, the commits after it and the data files that version
+references, and it is refused once any snapshot exists.
 
 ## Consequences
 
@@ -69,7 +70,9 @@ checkpoint, the commits after it and the data files that version references.
   lake lived in B2. Delta commits are atomic on local disk.
 - Time travel is bounded by the seven-day vacuum and the seven snapshots.
 - The tables under the bucket roots stopped changing on 2026-12-07. Nothing
-  reads them any more, and they can be deleted to free B2 storage.
+  reads them any more, and they can be deleted to free B2 storage. Deleting
+  them also retires the bootstrap: if every snapshot were ever lost, it would
+  otherwise rebuild the lake as of that date.
 - To work on the real data locally, set `LAKE_ROOT=data/lake` and run
   `python -m data.snapshot pull`.
 
