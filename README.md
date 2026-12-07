@@ -28,9 +28,9 @@
 
 <br>
 
-A GitHub Actions cron builds Bronze, Silver, and Gold Delta tables on Backblaze
-B2, runs quality checks and anomaly detection, then publishes a fresh report to
-GitHub Pages. Nothing here is synthetic.
+A GitHub Actions cron builds Bronze, Silver, and Gold Delta tables, runs
+quality checks and anomaly detection, backs the lake up to Backblaze B2, then
+publishes a fresh report to GitHub Pages. Nothing here is synthetic.
 
 ```mermaid
 flowchart LR
@@ -143,28 +143,27 @@ season shows, edit [`data/reporting/season.py`](data/reporting/season.py).
 
 ## Architecture
 
-The hosted lake is Backblaze B2. Local runs and CI use MinIO, where SQLMesh on
+The hosted pipeline works on a Delta lake on the runner's disk. The GitHub
+Actions cache carries it from run to run, and each run uploads it to Backblaze
+B2 as one compressed snapshot. Local runs and CI use MinIO, where SQLMesh on
 DuckDB also builds and audits the Gold models. Every stage pushes Grafana Cloud
 metrics on a best-effort basis.
 
-Every Delta write is followed by a checkpoint, so later reads skip replaying the
-log. That matters, because the B2 free tier caps Class B transactions per day
-and the pipeline is built to stay inside it.
+The lake used to live in B2 itself, where the account caps downloads at 2,500 a
+day. Every object a Delta read touches is a download, so backfills, rebuilds and
+second runs kept hitting the cap and failing the run or the report. Uploads are
+unlimited, so B2 now only receives. It is read when the cache misses, and then
+once. See [ADR-002](docs/adr/002-local-lake-b2-snapshots.md).
 
-The Gold stage is where that cap gets spent. Silver is partitioned by date, so
-reading it costs one object fetch per partition per source, and rebuilding all
-of Gold from all of Silver every night grew by four fetches a day forever. By
-late August 2026 it was 551 fetches a night, four fifths of the whole run,
-recomputing months of rows that had not changed since the day they landed.
-
-So Gold now reads the last 60 days of Silver and rewrites the last 14 days of
-each table, splicing the result in front of the history already there. The gap
+Gold reads the last 60 days of Silver and rewrites the last 14 days of each
+table, splicing the result in front of the history already there. The gap
 between the two numbers is deliberate: a heat alert compares a day against its
 station's previous 30, so the oldest refreshed day still needs a month of
 lead-in behind it. The cost stays flat as history grows.
 
-More detail in [architecture](docs/architecture.md) and
-[ADR-001](docs/adr/001-lakehouse-format.md).
+More detail in [architecture](docs/architecture.md),
+[ADR-001](docs/adr/001-lakehouse-format.md) and
+[ADR-002](docs/adr/002-local-lake-b2-snapshots.md).
 
 ## Results
 
@@ -299,7 +298,8 @@ MinIO is at `http://localhost:9001` with the credentials from `.env.example`.
 
 `make ingest` hits the real APIs. OpenAQ works without a key at a lower rate
 limit, WAQI needs `WAQI_API_KEY`. Do not point local runs at the hosted B2
-buckets.
+buckets. To work on the real data, set `LAKE_ROOT=data/lake` and run
+`python -m data.snapshot pull`, which downloads one file.
 
 ## Verification
 

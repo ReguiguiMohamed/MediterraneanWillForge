@@ -20,7 +20,7 @@ from loguru import logger
 from open_data_contract_standard.model import OpenDataContractStandard, Server
 
 from data.quality.run_checks import parse_partition_dates
-from data.storage import delta_storage_options, read_delta
+from data.storage import delta_storage_options, read_delta, table_uri
 
 CONTRACTS_DIR = Path(__file__).resolve().parents[1] / "contracts"
 GOLD_TABLES = (
@@ -81,7 +81,7 @@ def verify_gold_outputs(
     errors = []
 
     for name in GOLD_TABLES:
-        path = f"s3://{gold_bucket}/{name}"
+        path = table_uri(f"{gold_bucket}/{name}")
         logger.info(f"Checking {path}")
         try:
             frame = read_delta(path, options)

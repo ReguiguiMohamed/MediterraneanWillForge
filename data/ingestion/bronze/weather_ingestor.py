@@ -34,6 +34,8 @@ from deltalake import DeltaTable, write_deltalake
 from loguru import logger
 from tenacity import retry, stop_after_attempt, wait_exponential
 
+from data.storage import table_uri
+
 from .base import BronzeIngestor, StorageConfig
 from .copernicus_ingestor import MEDITERRANEAN_CITIES
 
@@ -93,7 +95,7 @@ class WeatherIngestor(BronzeIngestor):
 
     @property
     def table_path(self) -> str:
-        return f"s3://{self.storage.bronze_bucket}/openmeteo_weather/weather"
+        return table_uri(f"{self.storage.bronze_bucket}/openmeteo_weather/weather")
 
     def fetch(self, target_date: date) -> pd.DataFrame:
         # The base run writes whatever this returns, so a short day is refused

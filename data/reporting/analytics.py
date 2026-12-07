@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from data.geo import near_known_city
-from data.storage import read_delta
+from data.storage import read_delta, table_uri
 
 # Chile, Great Britain and the Netherlands are not Mediterranean. They appear only
 # in openaq partitions from 2026-03-31 to 2026-05-03, when the OpenAQ ingestor
@@ -192,7 +192,7 @@ def latest_reporting_dates(
 def read_gold_table(table: str) -> pd.DataFrame:
     """Read one Gold Delta table using the standard B2/MinIO env vars."""
     gold_bucket = os.environ.get("MINIO_BUCKET_GOLD", "med-ops-mohamed-gold")
-    path = f"s3://{gold_bucket}/{table}"
+    path = table_uri(f"{gold_bucket}/{table}")
     return read_delta(path)
 
 
