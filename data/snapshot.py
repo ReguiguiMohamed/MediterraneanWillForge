@@ -11,7 +11,8 @@ the CI cache carries it from run to run, and each run uploads the whole lake to
 B2 as one archive. B2 is read only when the cache misses, and then once.
 
     python -m data.snapshot pull        restore the newest snapshot, unless
-                                        the local copy already is it
+                                        the local copy already is it, or
+                                        bootstrap when B2 has none yet
     python -m data.snapshot push        tidy the tables, archive the lake,
                                         upload it, keep the newest KEEP
     python -m data.snapshot bootstrap   one-off: copy the live tables out of
@@ -209,10 +210,9 @@ def pull() -> None:
     b2 = B2()
     latest = latest_snapshot(b2.names(_snapshot_bucket(), PREFIX))
     if latest is None:
-        raise SystemExit(
-            "No lake snapshot in B2. Run the pipeline once with lake_bootstrap "
-            "to build it from the legacy lake."
-        )
+        logger.warning("No snapshot in B2 yet. Building the lake from legacy tables.")
+        bootstrap()
+        return
 
     marker = root / MARKER
     if marker.exists() and marker.read_text().strip() == latest:

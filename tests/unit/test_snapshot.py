@@ -167,3 +167,13 @@ def test_every_table_path_goes_through_table_uri():
     ]
 
     assert offenders == []
+
+
+def test_pull_builds_the_first_lake_when_b2_has_no_snapshot(b2, monkeypatch):
+    calls = []
+    monkeypatch.setattr(lake, "bootstrap", lambda: calls.append("bootstrap"))
+
+    lake.pull()
+
+    assert calls == ["bootstrap"]
+    assert b2.downloads == 0
