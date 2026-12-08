@@ -61,6 +61,11 @@ def window_days() -> int | None:
 
 
 def refresh_days() -> int | None:
+    # Reading all of Silver and then keeping all but a fortnight of the old
+    # Gold would recompute every day and throw most of it away. A backfill or
+    # rebuild sets only the window, so its corrected days never reached Gold.
+    if window_days() is None:
+        return None
     return _configured("GOLD_REFRESH_DAYS", REFRESH_DAYS)
 
 
