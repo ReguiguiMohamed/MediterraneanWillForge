@@ -208,3 +208,17 @@ def test_sequential_fallback_names_the_unreadable_partition(monkeypatch):
 
     with pytest.raises(RuntimeError, match=broken):
         window.read_silver_window("s3://silver/weather", {})
+
+
+def test_a_full_window_replaces_all_of_gold(monkeypatch):
+    """The backfill and rebuild runs set only GOLD_WINDOW_DAYS=all."""
+    monkeypatch.setenv("GOLD_WINDOW_DAYS", "all")
+    monkeypatch.delenv("GOLD_REFRESH_DAYS", raising=False)
+    monkeypatch.setattr(
+        window, "read_delta", lambda *a, **k: pytest.fail("must not keep old rows")
+    )
+
+    fresh = _gold_rows([_day(200), _day(1)])
+    merged = window.merge_refreshed("s3://gold/t", fresh, {})
+
+    assert sorted(merged["partition_date"]) == sorted([_day(200), _day(1)])
